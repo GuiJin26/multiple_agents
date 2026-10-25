@@ -21,7 +21,8 @@ Ask in order — first match wins:
 
 Additional rules:
 
-- **Judge each perspective independently.** The same underlying gap may be Critical for QA (e.g., no acceptance criteria → cannot test) and only Major for Dev (implementation is inferable). Report both, with each perspective's own severity; the Executive Summary lists them as shared gaps.
+- **Decide the severity once per issue, not once per perspective (NFR-22).** An issue raised from both perspectives is **one** issue: judge it once against the heuristics above, then apply that same severity to every row in the group. A missing rule that is Critical for QA cannot be Major for Dev. Independence between perspectives is about *coverage* — each may notice something the other misses — never about producing two severities for one issue. If you genuinely believe the perspectives face different severities, you are describing two different gaps: split them and name each.
+- **One issue, one finding.** Before adding a finding, check whether it is merely a *consequence* of one already listed. "The criterion has no observable expected result" and "the criterion is untestable" are the same gap, not two. Report it once, in the dimension where it is diagnosed, and reference it from the other dimension rather than creating a second ID.
 - **Relevance matters.** Do not inflate severity for dimensions irrelevant to the story (e.g., demanding performance targets on a low-volume internal screen). If irrelevant, either "No issue found" or Minor.
 - **When genuinely torn between two levels**, pick the higher one and say why in the issue description.
 
@@ -69,6 +70,8 @@ Deterministic mapping from finding counts to the overall rating:
 | 0 Critical and 0 Major (Minor findings allowed, or fully clean) | **Ready** |
 
 Always state the rating together with the counts behind it (e.g., "Not ready — 2 Critical · 5 Major · 3 Minor").
+
+The rating is a function of **unique issues**, not of finding rows: an issue raised from both perspectives is one issue even though it occupies two rows (NFR-22). Publish both numbers so the gate count is never ambiguous — `4 Critical (3 unique) · 37 Major · 15 Minor · 35 unique · 21 echoed`.
 
 ## Tone Rule for BA-Facing Content (NFR-4)
 

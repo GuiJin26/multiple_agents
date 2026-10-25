@@ -11,6 +11,7 @@ Example IDs in the tables below are illustrative only; a real report assigns uni
 3. **Severity per the guide.** Classify each finding Critical / Major / Minor using [`severity-guide.md`](severity-guide.md).
 4. **No fabrication.** Only report issues you can point to in the story (or the absence of something a reasonable developer/QA would need). Do not invent problems.
 5. **Validate, don't only criticize.** If a dimension passes, say so in one line — this tells the reader the checklist was actually applied.
+6. **Route every finding.** Assign an owner from the closed vocabulary (`BA` / `PO` / `Tech` / `Business`) using the Owner Routing map below. A finding without an owner is incomplete output.
 
 ## Perspective Mapping
 
@@ -31,7 +32,51 @@ Example IDs in the tables below are illustrative only; a real report assigns uni
 - **QA Perspective Review** reports dimensions 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.10 (7 dimensions). Note: US-R2's "Test data needs" is addressed in the transfer output (qa-test-spec §3 Test Data Considerations) and via 7.4's "imagine writing a test case" check.
 - A shared dimension (✓/✓) is judged from that perspective's concerns; the same underlying gap may legitimately appear in both perspectives (the Executive Summary highlights these as shared gaps).
 
-Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "absent from story" · issue description · severity.**
+Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · Story AC (the story's own label, e.g. `AC1`, or `—`) · owner · quoted evidence or "absent from story" · issue description · severity.**
+
+---
+
+## Owner Routing (NFR-19)
+
+Every finding names **who must decide it**. Use this closed vocabulary — never invent a value, never leave it blank:
+
+| Owner | Meaning | Where the answer is recorded |
+|-------|---------|------------------------------|
+| `BA` | A business rule, definition, or observable outcome the BA owns | The story |
+| `PO` | Scope, priority, phasing, or release-timing decision | The story's scope section / backlog |
+| `Tech` | System ownership, contracts, schema, performance, architecture | The design doc — **not** the story |
+| `Business` | Needs a stakeholder/commercial answer (policy, market, legal) | Business decision record, then the story |
+
+**Default routing by dimension** — apply the default, then override with a stated one-line reason when the specific finding belongs elsewhere:
+
+| Dimension | Default owner | Common override |
+|-----------|---------------|-----------------|
+| 7.1 Clarity & Unambiguity | `BA` | — |
+| 7.2 Completeness | `BA` | `PO` when the gap is scope/out-of-scope; `Tech` when the missing actor is a system |
+| 7.3 Acceptance Criteria Quality | `BA` | — |
+| 7.4 Testability | `BA` | `Tech` when the outcome exists but is not exposed anywhere observable |
+| 7.5 Edge Cases & Boundary Conditions | `BA` | — |
+| 7.6 Error Handling & Negative Paths | `BA` | `Tech` when the question is internal failure behavior rather than customer-visible policy |
+| 7.7 Non-Functional Requirements | `Tech` | `Business` when a target is commercially set |
+| 7.8 Data Considerations | `Tech` | `BA` for field validation rules the business defines |
+| 7.9 Integration Considerations | `Tech` | `Business` when a partner/commercial dependency must be confirmed |
+| 7.10 Consistency & Scope | `BA` | `PO` for sizing and scope-splitting decisions |
+
+**Why this exists.** The report used to route every finding to the BA. That is wrong for 7.7–7.9: a BA cannot name the system that owns a status field or set a page-load target. Forcing those onto the BA either stalls the story or pushes engineering decisions into a business document. Routing them to `Tech` keeps the story a business contract and sends the architecture questions where they belong.
+
+**Routing is not severity.** A `Tech`-owned finding can still be Critical — it blocks the build, it just is not the BA's to answer. Never downgrade severity because the owner is not the BA.
+
+**`Business` is mandatory, not decorative.** The vocabulary existed with no findings assigned to it for a while, which hid a real problem: the report was quietly handing the BA decisions she cannot ratify. Route to `Business` — and say so in plain language — when the answer needs a policy, market, legal, or commercial decision, for example:
+
+- failure-handling policy that customers will see (hide the feature / show an error / show it to everyone);
+- whether an action taken outside the story earns the story's credit;
+- retry or re-entry policy after an abandoned flow;
+- notification, reward, or communication scope;
+- which market, currency, or timezone the feature operates in.
+
+The BA can **draft** these; she cannot **ratify** them. A report with `0 Business` on a story containing any of the above is misrouted — re-check before publishing.
+
+**Cross-perspective severity (NFR-22).** When the same gap is raised from both the developer and QA perspectives, it is one issue and carries one severity. Two rows describing the same missing rule must never differ in severity — that makes the gate count ambiguous and lets one perspective quietly soften the other's finding. Decide the severity once, from the severity guide, and apply it to every row in the group.
 
 ---
 
@@ -49,6 +94,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 - Undefined domain terms a new pod member wouldn't know; undefined acronyms.
 - Quantities without values ("a lot of records," "a short time").
 - Lists that end with "etc." — the reader cannot know the full set.
+- **Quoted labels that drift.** When the same UI label, button, or field is quoted more than once, compare the quotes character by character: casing and spelling must match ("GO" in one criterion and "Go" in another is a defect, because the label is part of the requirement). Check **every** quoted label, not a sample — the first inconsistency found is usually not the only one.
 
 **Example findings**
 | ID | Severity | Evidence | Issue |
@@ -56,6 +102,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 | D-1 | Major | "The system should be fast and user-friendly" | "Fast" and "user-friendly" have no measurable definition; a developer cannot know what to build toward and QA cannot verify it. |
 | Q-2 | Major | "handle invalid input appropriately" | "Appropriately" is undefined — which inputs, rejected how, with what message? Not testable. |
 | D-3 | Minor | "…reports, analytics, etc." | "Etc." leaves the scope of the list unknown. |
+| D-4 | Minor | `"GO"` in AC3 vs `"Go"` in AC4 | The same button is quoted with two spellings; the build will not know which label to render, and the automated label check will key off the wrong string. |
 
 **No-issue bar.** Statements use concrete values, named roles, and defined terms; each sentence has exactly one interpretation.
 
@@ -66,6 +113,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 - [ ] The full workflow is described (entry point → outcome), not just a fragment
 - [ ] Business rules are stated, not implied
 - [ ] In-scope vs. out-of-scope is clear
+- [ ] For a customer-facing surface: the **content** is supplied (title, description, primary-action label, success message)
 
 **How to apply.** Reconstruct the workflow mentally from entry point to final outcome (including what the user sees and what happens to their data at the end). Then check:
 
@@ -73,6 +121,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 - Does the description cover the whole flow, or jump from trigger to a mid-point? (e.g., "the order gets cancelled and the money comes back" — by what mechanism, in what timeframe, with what confirmation?)
 - Are the rules that decide behavior stated? (eligibility conditions, limits, priorities, sequencing). Implied rules force developers to guess — this is the single most common cause of mis-implementation.
 - Is it clear what is NOT included? Absence of an out-of-scope statement usually means the boundary is unknown.
+- **Does the customer-facing surface have content?** If the story puts anything in front of a customer (page, screen, app view, message), the feature cannot be built from behaviour alone: ask for the title, description, primary-action label, and success message. A story that describes the rules perfectly but supplies no customer-visible wording is still incomplete — and this is the omission most likely to be missed, because every rule reads as satisfied.
 
 **Example findings**
 | ID | Severity | Evidence | Issue |
@@ -96,6 +145,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 - **No acceptance criteria at all → automatically Critical** (US-R2): QA has no verified definition of done, and the story's outcome is unverifiable.
 - For each existing criterion, ask: *what exact input/trigger, what exact observable output, pass/fail decided how?* If you cannot write a pass/fail judgment from the criterion alone, it is untestable — flag with the quote and state **what measurable condition is missing**.
 - Check coverage: criteria that only describe the happy path leave negative and boundary flows unverifiable (cross-check 7.5/7.6).
+- **Read each criterion's label as a requirement.** The label states what the criterion is for; the body must deliver all of it. A criterion titled "Configuration of … — X required" must contain the configuration half: what the operator sets, what the choices are, and what happens when the setting is off. A criterion titled "… criteria setting" must say whether the criterion is configurable or fixed. A body that satisfies only half its own label is an incompleteness finding — and it is precisely the half that reading the body alone hides.
 - If criteria exist and are testable — **confirm each as testable** in an "Acceptance criteria validation" table (validate, don't only criticize).
 
 **Example findings**
@@ -104,6 +154,7 @@ Finding format: **ID (`D-n` dev / `Q-n` QA) · dimension · quoted evidence or "
 | Q-1 | Critical | Absent from story | No acceptance criteria at all. QA cannot derive test cases; the definition of done is undefined. |
 | Q-3 | Major | "The page loads quickly" | Untestable: "quickly" has no measurable condition (missing: e.g., "within 2 seconds on a standard connection"). |
 | Q-4 | Major | Single criterion: "Customer can cancel the order" | Criteria cover only the happy path; no criterion for ineligible orders, failures, or confirmation of outcome. |
+| Q-5 | Major | Criterion titled "Configuration of refund approval — Approval required"; body only says "orders are approved before refund" | The label promises configuration; the body never says what the operator sets or what happens when approval is not required. |
 
 **No-issue bar.** Criteria exist, each is specific/measurable/independently verifiable, main flows (not just happy path) are covered, expected results are observable.
 
@@ -278,5 +329,11 @@ If the story has no permission model at all, note that unauthorized behavior is 
 - Every dimension above appears in the report for each applicable perspective — with a findings table OR "**No issue found.**" plus one line on why it passes.
 - Findings are ordered within each dimension by severity (Critical → Major → Minor).
 - Quote evidence exactly; use "Absent from story" when the issue is an omission.
+- Every finding carries an owner (`BA` / `PO` / `Tech` / `Business`) and, where applicable, the story `AC-n` it affects. Apply the routing map's overrides — a `Tech` observability gap left on the `BA` is a defect.
+- Findings that share a root gap across perspectives must all appear in the Executive Summary's shared-gap mapping — never a sample (NFR-21) — and must share one severity (NFR-22).
+- Read acceptance criteria labels, not only their bodies; read customer-facing content requirements, not only the rules (7.2, 7.3).
+- Count by recomputing, never by remembering. Every total, split, delta and header figure in the report is read off the tables it summarises. A report whose analysis is right and whose arithmetic is wrong reads as untrustworthy even when every finding is correct, and the reader cannot tell which half to believe (NFR-25).
+- Never leave a skill-internal identifier in the output — no `NFR-n`, no step numbers, no mode vocabulary. If a rule needs citing, restate it in the reader's words; anything that does not resolve inside the document reads as a broken reference (NFR-26).
+- When a suggestion's example presumes a choice that is still undecided, declare it as `Assumes:` rather than presenting it as settled. An example is persuasive: the BA will adopt its wording, and with it a decision nobody made. `Requires:` orders the work; `Assumes:` marks whose answer the wording depends on; `Conflicts with:` marks two answers that cannot both hold.
 - Severity definitions, decision heuristics, and the quality-rating rule: [`severity-guide.md`](severity-guide.md).
 - Output structure and finding tables: [`output-templates.md`](output-templates.md).

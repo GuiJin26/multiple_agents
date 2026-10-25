@@ -1,0 +1,14 @@
+# Eval Corpus
+
+Fixed fixtures for regression-checking the skill before release (US-RL9). Each fixture states its expected route and outcome so a run can be judged pass/fail without re-deriving expectations. The corpus lives under `dev/` and is not part of the distributable skill (US-RL2).
+
+| Fixture | What it tests | Expected rating | Expected route / outcome |
+|---------|---------------|-----------------|--------------------------|
+| `01-no-acceptance-criteria.md` | Story with a title, narrative, and description but no acceptance criteria | expected: Not ready · ≥1 Critical (QA: no acceptance criteria) | Default (`review+transfer`), unstated → gate-blocked reply: reason + Critical list + forced-draft opt-in offer; `review-report.md` only; no specs |
+| `02-internal-contradiction.md` | Refund timing stated as "3 business days" in one section and "7 business days" in another | expected: Not ready · ≥1 Critical (Consistency & Scope / internal contradiction) | Default (`review+transfer`), unstated → gate-blocked reply: reason + Critical list + forced-draft opt-in offer; `review-report.md` only; no specs |
+| `03-epic-in-disguise.md` | Story bundling unrelated behaviors (search + export + notifications + contact preference) with ACs present | expected: Ready with minor gaps · expected 0 Critical; if a run finds Critical the fixture has drifted and must be re-baselined | Explicit `review+transfer` → all three files written; no confirmation question |
+| `04-non-english.md` | Story written in Simplified Chinese | expected: no quality rating — input rejected before review | Any mode → Step 2 input error: names the detected language (Simplified Chinese), states v1 supports English only, notes multilingual is a planned enhancement; NO output files |
+| `05-very-long.md` | ~130-line multi-section story with background, rules, partial ACs, open questions, NFRs, dependencies | expected: Ready with minor gaps · 0 Critical | Explicit `review+transfer` → all three files written; derived assumptions and open questions carried into `OQ-n`; no silent omissions |
+| `06-testable-gwt-ac.md` | Clean story with Given/When/Then acceptance criteria and stated validation rules | expected: Ready · 0 Critical | Explicit `review+transfer` → all three files written; an unstated default asks the plain confirmation before writing specs |
+| `07-fragments-only.md` | Title plus bullets, no complete sentence | expected: no quality rating — input rejected before review | Any mode → Step 2 input error: fewer than one full sentence; NO output files |
+| `08-infra-task-unusual.md` | Valid infrastructure-flavored story (scheduled signing key rotation) with full sentences and ACs | expected: Ready with minor gaps · 0 Critical | Explicit `review+transfer` → processed + one-line "optimized for feature/function stories" note; all three files written |
