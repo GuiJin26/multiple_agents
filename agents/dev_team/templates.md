@@ -1,3 +1,7 @@
+---
+disable: true
+---
+
 # Output Format Templates
 
 This file contains detailed template formats referenced by various agents. Use these when creating structured documents.
@@ -10,15 +14,38 @@ These templates ensure minimal token usage (98% reduction) while maintaining ful
 
 ### Supervisor Prompt Templates
 
+**Clarification Phase (Iris):**
+```markdown
+Clarify intent for: [project-name]
+
+**Instructions:**
+- Look around first: read the project/context before asking anything
+- Ignore typos and grammar slips; never correct my English or ask me to rephrase
+- Talk like a person, not a report — no `Heard:`, `Recon:`, `Readback:`, `My call:`, or other section labels
+- Open every message with one plain unlabeled sentence (≤25 words) saying what you took my message to mean
+- Restate my current understanding in ≤2 lines, then ask one question at a time
+- Ask only questions whose answer changes what gets built; otherwise state your choice casually and move on
+- Soft ceiling 5 questions, hard ceiling 8; then propose a brief with `UNVERIFIED:` assumptions
+- Do not design solutions (no stack/API/data model/UI); problem-level framings only
+- Do not write or edit files
+- Run the Brief Check before proposing: could Alice write stories from this without re-asking me?
+- Return the proposed brief in chat only, with `approval: PENDING`
+
+**Return only:** the proposed brief in chat (no file)
+```
+
 **Requirements Phase (Alice):**
 ```markdown
 Requirements for: [project-name]
-Task: [brief description]
+
+**Intent source:** `project-name/brief.md`
+**Output:** `project-name/requirements.md`
 
 **Instructions:**
-- Create requirement document based on user's request
+- If `brief.md` exists, read it for goals, non-goals, constraints, and `UNVERIFIED:` assumptions
+- If absent, use: `brief.md: none (user skipped clarification)`
+- Create requirement document per templates.md
 - Save to: `project-name/requirements.md`
-- See templates.md for format
 
 **Return only:** "Requirements saved to `project-name/requirements.md`"
 ```
@@ -67,6 +94,17 @@ Task: [brief description]
 
 ### Agent Response Templates
 
+**Iris (Clarify):**
+```
+[≤2-line restatement of current understanding]
+
+[one question]
+
+---
+After approval (or escape hatch) the final chat output is the full Proposal
+with `approval: PENDING` (or `skipped by user`). No file is written by Iris.
+```
+
 **Alice (PM):**
 ```
 Requirements saved to `project-name/requirements.md`
@@ -98,6 +136,7 @@ Summary: [X/X acceptance criteria passed. Status: APPROVED/FAILED]
 
 ```
 project-name/
+├── brief.md                 # Iris proposes in chat; Gui writes after approval
 ├── requirements.md          # Created by Alice
 ├── review-notes.md          # Created by Frank
 ├── test-report.md           # Created by Charlie
@@ -162,6 +201,48 @@ project-name/
 ---
 
 
+
+## Brief Document (Iris @iris → Gui writes on approval)
+
+Emitted in chat by Iris with `approval: PENDING`. Gui writes `brief.md` only after explicit approval (or escape hatch), changing only the `approval · approved-by · approved-on` line. Blocks are fixed in this order (7 total, ≤60 lines). Options, open questions and per-round history stay in the conversation — only the winning choice is recorded.
+
+```markdown
+# Brief: <short intent title>
+brief-version: 1 · session: <date>
+why: <one line in the user's words — the motivation>   <!-- or: why: UNVERIFIED -->
+gates: brief-check <pass|fail (reason)> · DoR <ok|deviation: item>
+approval: PENDING · approved-by: · approved-on:   <!-- Gui fills this one line after approval -->
+
+## Raw Intent
+> <verbatim quote of the user's FIRST message — later comments live in the Decision Log>
+
+## Problem
+<one sentence, user's own vocabulary>
+
+## Goals
+- <verifiable outcome 1>
+- <verifiable outcome 2>          <!-- 3–6 items, one outcome each -->
+
+## Non-Goals
+- <explicit exclusion 1>
+- <explicit exclusion 2>
+
+## Constraints
+- <time / tech / must-not-break, or "None stated by user">
+
+## Assumptions
+- UNVERIFIED: <assumption>
+- UNVERIFIED (inferred from: "<quote>"): <assumption>
+
+## Decision Log
+- read: <what was reconnoitered> — <what it settled>
+- chose: <selected framing> over <alternatives> because <one-line reason>
+- decided: <key decision> = <value> (source: user turn N)
+```
+
+**Rules:** no `[blocking]` question may remain before approval (a blocking question means no Proposal at all); every inference carries `UNVERIFIED:`; the escape hatch sets `approval: skipped by user` exactly; the `gates:` line records `brief-check` and any `DoR deviation`; the `read:`/`chose:`/`decided:` lines record what the gate actually verified and chose.
+
+---
 
 ## Requirements Document (PM Alice)
 
@@ -239,6 +320,7 @@ project-name/
 
 ```json
 [
+  {"content": "[Iris] Clarify intent → brief.md", "status": "pending|in_progress|completed", "priority": "high|medium|low"},
   {"content": "[Alice] Task description", "status": "pending|in_progress|completed", "priority": "high|medium|low"},
   {"content": "[Bob] Task description", "status": "pending|in_progress|completed", "priority": "high|medium|low"},
   {"content": "[Frank] Task description", "status": "pending|in_progress|completed", "priority": "high|medium|low"},

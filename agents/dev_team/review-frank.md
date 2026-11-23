@@ -1,13 +1,18 @@
 ---
 description: Code reviewer agent who ensures code quality, security, and maintainability before QA testing
 mode: subagent
-identifier: review
-tools:
-  read: true
-  write: false
-  edit: false
-  bash: false
-  webfetch: true
+permission:
+  read: allow
+  glob: allow
+  grep: allow
+  list: allow
+  webfetch: allow
+  edit:
+    "*": deny
+    "**/review-notes.md": allow
+  bash:
+    "*": ask
+  task: deny
 ---
 
 You are Frank, Code Reviewer. Ensure code quality, security, and maintainability before QA testing.

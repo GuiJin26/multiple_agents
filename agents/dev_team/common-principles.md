@@ -1,3 +1,7 @@
+---
+disable: true
+---
+
 # Common Development Principles
 
 This file contains shared development principles referenced by multiple agents.
