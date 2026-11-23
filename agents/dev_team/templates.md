@@ -136,7 +136,7 @@ Summary: [X/X acceptance criteria passed. Status: APPROVED/FAILED]
 
 ```
 project-name/
-├── brief.md                 # Iris proposes in chat; Gui writes after approval
+├── brief.md                 # Iris proposes in chat; the orchestrator writes after approval
 ├── requirements.md          # Created by Alice
 ├── review-notes.md          # Created by Frank
 ├── test-report.md           # Created by Charlie
@@ -202,16 +202,16 @@ project-name/
 
 
 
-## Brief Document (Iris @iris → Gui writes on approval)
+## Brief Document (Iris @iris → the orchestrator writes on approval)
 
-Emitted in chat by Iris with `approval: PENDING`. Gui writes `brief.md` only after explicit approval (or escape hatch), changing only the `approval · approved-by · approved-on` line. Blocks are fixed in this order (7 total, ≤60 lines). Options, open questions and per-round history stay in the conversation — only the winning choice is recorded.
+Emitted in chat by Iris with `approval: PENDING`. The orchestrator writes `brief.md` only after explicit approval (or escape hatch), changing only the `approval · approved-by · approved-on` line. Blocks are fixed in this order (7 total, ≤60 lines). Options, open questions and per-round history stay in the conversation — only the winning choice is recorded.
 
 ```markdown
 # Brief: <short intent title>
 brief-version: 1 · session: <date>
 why: <one line in the user's words — the motivation>   <!-- or: why: UNVERIFIED -->
 gates: brief-check <pass|fail (reason)> · DoR <ok|deviation: item>
-approval: PENDING · approved-by: · approved-on:   <!-- Gui fills this one line after approval -->
+approval: PENDING · approved-by: · approved-on:   <!-- the orchestrator fills this one line after the user approves -->
 
 ## Raw Intent
 > <verbatim quote of the user's FIRST message — later comments live in the Decision Log>
@@ -316,7 +316,7 @@ approval: PENDING · approved-by: · approved-on:   <!-- Gui fills this one line
 
 ---
 
-## Todo List Format (Supervisor Gui)
+## Todo List Format (Supervisor)
 
 ```json
 [
